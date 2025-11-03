@@ -1,0 +1,67 @@
+---
+- name: "Apache and PHP-FPM installation"
+  hosts: ubuntu
+  become: yes
+  vars:
+  vars_files:
+      - main.vars
+
+  tasks:
+  
+    - name: Install required packages
+      apt:
+        name: "{{ packages }}"
+        state: present
+
+    - name: edit port number using template
+      template:
+        src: "./ports.conf.j2"
+        dest: "/etc/apache2/ports.conf"
+        owner: "{{apache_owner}}"
+        group: "{{apache_group}}"
+      register: portchange_status
+      
+    - name: "create vhost file for {{ apache_servername }}"
+      template:
+        src: "./apache2.conf"
+        dest: "/etc/apache2/sites-available/ansible.conf"
+        owner: "{{apache_owner}}"
+        group: "{{apache_group}}"
+        mode: '0644'        
+      register: virtualhost_status
+
+    - name: "create docroot for {{ apache_servername }}"
+      file:
+        path: "{{apache_docroot}}"
+        state: directory
+        owner: "{{apache_owner}}"
+        group: "{{apache_group}}"
+        recurse: yes
+        mode: '0755'
+      
+    - name: Copy website files
+      copy:
+        src: "./websites/"
+        dest: "{{apache_docroot}}"
+        owner: "{{apache_owner}}"
+        group: "{{apache_group}}"
+        mode: '0644'
+      register: file_status
+
+    - name: whats inside file_status
+      debug:
+        var: file_status
+
+    - name: Restaring apache2
+      when: portchange_status.changed or virtualhost_status.changed
+      service:
+        name: "apache2"
+        state: restarted
+        enabled: true
+        
+    - name: Restaring php8.1-fpm
+      when: file_status.changed
+      service:
+        name: "php8.1-fpm"
+        state: restarted
+        enabled: true

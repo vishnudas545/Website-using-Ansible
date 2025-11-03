@@ -1,0 +1,10 @@
+---
+- name: "check diff types if variables"
+  hosts: 
+    - all
+  vars_files:
+  vars:
+  tasks:
+    - name: "printing memory of all servers"
+      debug:
+        msg: "Total {{ansible_memory_mb.real.total }} used: {{ansible_memory_mb.real.used}}  available: {{ansible_memory_mb.real.free}}"
